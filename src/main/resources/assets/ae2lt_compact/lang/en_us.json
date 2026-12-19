@@ -1,0 +1,14 @@
+{
+  "block.ae2lt_compact.compact_tesla_coil": "Compact Tesla Coil",
+  "item.ae2lt_compact.compact_tesla_coil": "Compact Tesla Coil",
+  "tooltip.ae2lt_compact.mode.high_voltage": "High Voltage",
+  "tooltip.ae2lt_compact.mode.extreme_high_voltage": "Extreme High Voltage",
+  "message.ae2lt_compact.mode_changed": "Mode: %s",
+  "message.ae2lt_compact.mode_locked": "Mode is locked while a batch is running",
+  "gui.ae2lt_compact.status.running": "Running",
+  "gui.ae2lt_compact.status.idle": "Idle",
+  "gui.ae2lt_compact.count": "Amount: %s",
+  "gui.ae2lt_compact.upgrade.available": "Upgrade available: Direct EHV Upgrade Card",
+  "item.ae2lt_compact.direct_ehv_upgrade": "Direct EHV Upgrade Card",
+  "tooltip.ae2lt_compact.direct_ehv_upgrade": "Installed in a Compact Tesla Coil: EHV mode skips the HV stage and produces EHV directly; the dust slot has no normal stack limit"
+}

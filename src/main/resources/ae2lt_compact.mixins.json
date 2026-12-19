@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.moakiee.ae2lt.compact.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.moakiee.ae2lt.compact.mixin.CompactMixinPlugin",
+  "client": [
+    "JeiDecoratingIngredientRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

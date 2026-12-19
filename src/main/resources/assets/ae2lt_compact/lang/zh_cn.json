@@ -1,0 +1,14 @@
+{
+  "block.ae2lt_compact.compact_tesla_coil": "紧凑型特斯拉线圈",
+  "item.ae2lt_compact.compact_tesla_coil": "紧凑型特斯拉线圈",
+  "tooltip.ae2lt_compact.mode.high_voltage": "高压",
+  "tooltip.ae2lt_compact.mode.extreme_high_voltage": "极高压",
+  "message.ae2lt_compact.mode_changed": "模式：%s",
+  "message.ae2lt_compact.mode_locked": "批次运行中，模式已锁定",
+  "gui.ae2lt_compact.status.running": "运行中",
+  "gui.ae2lt_compact.status.idle": "待机",
+  "gui.ae2lt_compact.count": "数量：%s",
+  "gui.ae2lt_compact.upgrade.available": "可用升级：极高压直产升级卡",
+  "item.ae2lt_compact.direct_ehv_upgrade": "极高压直产升级卡",
+  "tooltip.ae2lt_compact.direct_ehv_upgrade": "装入紧凑型特斯拉线圈后，极高压模式可跳过 HV 阶段直接产出 EHV；水晶粉输入槽无普通堆叠上限"
+}

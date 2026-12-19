@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "ae2:advanced_card"
+    },
+    {
+      "item": "ae2lt:overload_processor"
+    },
+    {
+      "item": "ae2lt:overload_processor"
+    },
+    {
+      "item": "ae2lt:ultimate_overload_core"
+    },
+    {
+      "item": "ae2:crystal_resonance_generator"
+    },
+    {
+      "item": "ae2:crystal_resonance_generator"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "ae2lt_compact:direct_ehv_upgrade"
+  }
+}

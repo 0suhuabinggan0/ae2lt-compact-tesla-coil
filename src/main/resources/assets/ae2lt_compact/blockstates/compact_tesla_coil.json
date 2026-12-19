@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "ae2lt_compact:block/compact_tesla_coil"
+    }
+  }
+}
