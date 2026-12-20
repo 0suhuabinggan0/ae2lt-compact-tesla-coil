@@ -76,6 +76,7 @@ public final class CompactTeslaCoilMod {
         }
         if ("tools_and_utilities".equals(tabPath)) {
             event.accept(ModItems.DIRECT_EHV_UPGRADE.get());
+            event.accept(ModItems.OVERLOAD_CRYSTAL_UPGRADE.get());
         }
     }
 }

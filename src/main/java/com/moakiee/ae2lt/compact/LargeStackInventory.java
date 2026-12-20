@@ -182,8 +182,10 @@ public class LargeStackInventory implements IItemHandlerModifiable, InternalInve
                 return;
             }
             CompoundTag inventory = parent.getCompound(key);
-            boolean legacyLayout = inventory.contains(TAG_SIZE, Tag.TAG_INT)
-                    && inventory.getInt(TAG_SIZE) != this.stacks.size();
+            int savedSize = inventory.contains(TAG_SIZE, Tag.TAG_INT)
+                    ? inventory.getInt(TAG_SIZE)
+                    : this.stacks.size();
+            int legacySize = savedSize != this.stacks.size() ? savedSize : 0;
             if (!inventory.contains(TAG_ITEMS, Tag.TAG_LIST)) {
                 return;
             }
@@ -216,15 +218,18 @@ public class LargeStackInventory implements IItemHandlerModifiable, InternalInve
                         continue;
                     }
                 }
-                this.loadStack(savedSlot, stack, legacyLayout);
+                this.loadStack(savedSlot, stack, legacySize);
             }
         } finally {
             this.loading = false;
         }
     }
 
-    private void loadStack(int savedSlot, ItemStack stack, boolean legacyLayout) {
-        if (!legacyLayout) {
+    private void loadStack(int savedSlot, ItemStack stack, int legacySize) {
+        // The 3-slot layout (1.4.x) is 0 dust, 1 matrix, 2 upgrade; it maps
+        // directly to the 4-slot layout's first three slots so old upgrade
+        // cards survive the upgrade.
+        if (legacySize == 0 || legacySize == 3) {
             if (savedSlot < 0 || savedSlot >= this.stacks.size() || !this.isItemValid(savedSlot, stack)) {
                 return;
             }
@@ -249,12 +254,13 @@ public class LargeStackInventory implements IItemHandlerModifiable, InternalInve
         }
         ItemStack existing = this.stacks.get(slot);
         if (existing.isEmpty()) {
-            int limit = this.getSlotLimit(slot);
-            this.stacks.set(slot, stack.getCount() > limit ? stack.copyWithCount(limit) : stack.copy());
+            // Preserve legacy over-cap stacks on load so upgrading a world does
+            // not delete items already stored before the slot limit existed.
+            // New insertions are still capped by insertItem/getSlotLimit.
+            this.stacks.set(slot, stack.copy());
         } else if (ItemStack.isSameItemSameComponents(existing, stack)) {
-            int limit = this.getSlotLimit(slot);
             long total = (long) existing.getCount() + stack.getCount();
-            existing.setCount((int) Math.min((long) limit, total));
+            existing.setCount((int) Math.min(Integer.MAX_VALUE, total));
         }
     }
 

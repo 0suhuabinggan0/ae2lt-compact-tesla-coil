@@ -51,6 +51,8 @@ public final class CompactTeslaCoilMenu extends AEBaseMenu implements FrequencyB
     public long highVoltageAvailable;
     @GuiSync(value = 61)
     public long extremeHighVoltageAvailable;
+    @GuiSync(value = 62)
+    public boolean crystalUpgradeInstalled;
 
     private final CompactTeslaCoilBlockEntity host;
     private final List<Slot> machineSlots = new ArrayList<>();
@@ -62,6 +64,7 @@ public final class CompactTeslaCoilMenu extends AEBaseMenu implements FrequencyB
         this.addMachineSlot(host, CompactTeslaCoilBlockEntity.MATRIX_SLOT, 26, 31);
         this.addMachineSlot(host, CompactTeslaCoilBlockEntity.DUST_SLOT, 80, 31);
         this.addMachineSlot(host, CompactTeslaCoilBlockEntity.UPGRADE_SLOT, 158, 4);
+        this.addMachineSlot(host, CompactTeslaCoilBlockEntity.CRYSTAL_UPGRADE_SLOT, 140, 4);
 
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
@@ -110,6 +113,7 @@ public final class CompactTeslaCoilMenu extends AEBaseMenu implements FrequencyB
             this.locked = this.host.hasLockedMode();
             this.matrixInstalled = this.host.isMatrixInstalled();
             this.upgradeInstalled = this.host.isDirectUpgradeInstalled();
+            this.crystalUpgradeInstalled = this.host.isCrystalUpgradeInstalled();
             this.processingTicks = this.host.getProcessingTicksSpent();
             this.batchSize = this.host.getLockedBatchSize();
             this.highVoltageAvailable = this.host.getAvailableHighVoltage();

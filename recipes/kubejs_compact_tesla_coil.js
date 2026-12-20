@@ -26,4 +26,16 @@ ServerEvents.recipes(event => {
     'ae2:crystal_resonance_generator',
     'ae2:crystal_resonance_generator'
   ]).id('ae2lt_compact:direct_ehv_upgrade')
+
+  event.shapeless('ae2lt_compact:overload_crystal_upgrade', [
+    'ae2:advanced_card',
+    'ae2lt:overload_processor',
+    'ae2lt:overload_processor',
+    'ae2lt:ultimate_overload_core',
+    'ae2:crystal_resonance_generator',
+    'ae2:crystal_resonance_generator',
+    'ae2lt:overload_crystal',
+    'ae2lt:overload_crystal',
+    'ae2lt:overload_crystal'
+  ]).id('ae2lt_compact:overload_crystal_upgrade')
 })

@@ -40,17 +40,22 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
     public static final int BATCH_SIZE = 64;
     public static final int PROCESS_TICKS = 5;
     public static final long ENERGY_CAPACITY = CompactTeslaCoilEnergyStorage.CAPACITY;
+    private static final long DIRECT_EHV_ENERGY_PER_OPERATION = 700_000L;
+    private static final int DIRECT_EHV_DUST_PER_OPERATION = 16;
+    /** 64 parallel direct-EHV operations consume 16 dust each: 16 * 64 = 1024. */
+    public static final int DUST_SLOT_CAPACITY = DIRECT_EHV_DUST_PER_OPERATION * BATCH_SIZE;
 
     private static final ResourceLocation DUST_ID =
             ResourceLocation.fromNamespaceAndPath("ae2lt", "overload_crystal_dust");
+    private static final ResourceLocation OVERLOAD_CRYSTAL_ID =
+            ResourceLocation.fromNamespaceAndPath("ae2lt", "overload_crystal");
     private static final ResourceLocation MATRIX_ID =
             ResourceLocation.fromNamespaceAndPath("ae2lt", "lightning_collapse_matrix");
     public static final int DUST_SLOT = 0;
     public static final int MATRIX_SLOT = 1;
     public static final int UPGRADE_SLOT = 2;
-    public static final int INVENTORY_SIZE = 3;
-    private static final long DIRECT_EHV_ENERGY_PER_OPERATION = 700_000L;
-    private static final int DIRECT_EHV_DUST_PER_OPERATION = 16;
+    public static final int CRYSTAL_UPGRADE_SLOT = 3;
+    public static final int INVENTORY_SIZE = 4;
 
     public enum Mode {
         HIGH_VOLTAGE("high_voltage", 25_000L, 2, 0L),
@@ -114,13 +119,17 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
     private final LargeStackInventory inventory = new LargeStackInventory(
             INVENTORY_SIZE,
             this::onInventoryChanged,
-            slot -> isDustSlot(slot) ? Integer.MAX_VALUE : 1,
-            (slot, stack) -> isDustSlot(slot) ? isDust(stack)
+            slot -> isInputSlot(slot) ? DUST_SLOT_CAPACITY : 1,
+            (slot, stack) -> isInputSlot(slot) ? isDust(stack) || isOverloadCrystal(stack)
                     : slot == MATRIX_SLOT ? isMatrix(stack)
-                    : slot == UPGRADE_SLOT && isDirectEhvUpgrade(stack)) {
+                    : isUpgradeSlot(slot) && isUpgradeCard(stack)) {
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (slot == UPGRADE_SLOT && CompactTeslaCoilBlockEntity.this.lockedMode != null) {
+            if (isUpgradeSlot(slot) && CompactTeslaCoilBlockEntity.this.lockedMode != null) {
+                return stack;
+            }
+            if (slot == DUST_SLOT && isOverloadCrystal(stack)
+                    && !CompactTeslaCoilBlockEntity.this.hasCrystalUpgradeInstalled()) {
                 return stack;
             }
             return super.insertItem(slot, stack, simulate);
@@ -128,7 +137,7 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (slot == UPGRADE_SLOT && CompactTeslaCoilBlockEntity.this.lockedMode != null) {
+            if (isUpgradeSlot(slot) && CompactTeslaCoilBlockEntity.this.lockedMode != null) {
                 return ItemStack.EMPTY;
             }
             return super.extractItem(slot, amount, simulate);
@@ -218,6 +227,14 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
         return dust != null && stack.is(dust);
     }
 
+    public static boolean isOverloadCrystal(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        Item crystal = BuiltInRegistries.ITEM.get(OVERLOAD_CRYSTAL_ID);
+        return crystal != null && stack.is(crystal);
+    }
+
     public static boolean isMatrix(ItemStack stack) {
         if (stack.isEmpty()) {
             return false;
@@ -233,8 +250,23 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
         return stack.is(ModItems.DIRECT_EHV_UPGRADE.get());
     }
 
-    private static boolean isDustSlot(int slot) {
+    public static boolean isOverloadCrystalUpgrade(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        return stack.is(ModItems.OVERLOAD_CRYSTAL_UPGRADE.get());
+    }
+
+    private static boolean isUpgradeCard(ItemStack stack) {
+        return isDirectEhvUpgrade(stack) || isOverloadCrystalUpgrade(stack);
+    }
+
+    private static boolean isInputSlot(int slot) {
         return slot == DUST_SLOT;
+    }
+
+    private static boolean isUpgradeSlot(int slot) {
+        return slot == UPGRADE_SLOT || slot == CRYSTAL_UPGRADE_SLOT;
     }
 
     public IItemHandler getAutomationInventory() {
@@ -281,6 +313,10 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
         return this.hasDirectUpgradeInstalled();
     }
 
+    public boolean isCrystalUpgradeInstalled() {
+        return this.hasCrystalUpgradeInstalled();
+    }
+
     public int getProcessingTicksSpent() {
         return this.processingTicksSpent;
     }
@@ -313,16 +349,20 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
             return false;
         }
         boolean moved = false;
-        if (isDust(heldItem)) {
+        if (isDust(heldItem) || (isOverloadCrystal(heldItem) && this.hasCrystalUpgradeInstalled())) {
             for (int slot = 0; slot < INVENTORY_SIZE && !heldItem.isEmpty(); slot++) {
-                if (isDustSlot(slot)) {
+                if (isInputSlot(slot)) {
                     moved |= this.insertIntoSlot(slot, heldItem);
                 }
             }
         } else if (isMatrix(heldItem)) {
             moved = this.insertIntoSlot(MATRIX_SLOT, heldItem);
-        } else if (isDirectEhvUpgrade(heldItem)) {
-            moved = this.insertIntoSlot(UPGRADE_SLOT, heldItem);
+        } else if (isUpgradeCard(heldItem)) {
+            for (int slot = UPGRADE_SLOT; slot <= CRYSTAL_UPGRADE_SLOT && !heldItem.isEmpty(); slot++) {
+                if (this.inventory.getStackInSlot(slot).isEmpty()) {
+                    moved |= this.insertIntoSlot(slot, heldItem);
+                }
+            }
         }
         return moved;
     }
@@ -357,13 +397,15 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
         }
     }
 
-    private int getDustCount() {
-        int count = 0;
+    private int getInputCount() {
         ItemStack stack = this.inventory.getStackInSlot(DUST_SLOT);
         if (isDust(stack)) {
-            count = stack.getCount();
+            return stack.getCount();
         }
-        return count;
+        if (isOverloadCrystal(stack) && this.hasCrystalUpgradeInstalled()) {
+            return stack.getCount();
+        }
+        return 0;
     }
 
     private boolean hasMatrix() {
@@ -371,7 +413,13 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
     }
 
     private boolean hasDirectUpgradeInstalled() {
-        return isDirectEhvUpgrade(this.inventory.getStackInSlot(UPGRADE_SLOT));
+        return isDirectEhvUpgrade(this.inventory.getStackInSlot(UPGRADE_SLOT))
+                || isDirectEhvUpgrade(this.inventory.getStackInSlot(CRYSTAL_UPGRADE_SLOT));
+    }
+
+    private boolean hasCrystalUpgradeInstalled() {
+        return isOverloadCrystalUpgrade(this.inventory.getStackInSlot(UPGRADE_SLOT))
+                || isOverloadCrystalUpgrade(this.inventory.getStackInSlot(CRYSTAL_UPGRADE_SLOT));
     }
 
     private boolean hasLocalResourcesForMode(Mode mode, long batchSize) {
@@ -380,36 +428,41 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
         }
         if (mode == Mode.HIGH_VOLTAGE) {
             long required = (long) mode.dustPerOperation() * batchSize;
-            return this.getDustCount() >= required;
+            return this.getInputCount() >= required;
         }
         if (this.hasDirectUpgradeInstalled()) {
             long requiredDust = (long) DIRECT_EHV_DUST_PER_OPERATION * batchSize;
-            return this.hasMatrix() && this.getDustCount() >= requiredDust;
+            return this.hasMatrix() && this.getInputCount() >= requiredDust;
         }
         return this.hasMatrix();
     }
 
-    private boolean consumeDust(int amount) {
+    private ItemStack consumeInput(int amount) {
+        if (amount <= 0 || this.getInputCount() < amount) {
+            return ItemStack.EMPTY;
+        }
         ItemStack extracted = this.inventory.extractItem(DUST_SLOT, amount, false);
-        return extracted.getCount() == amount;
+        if (extracted.getCount() == amount) {
+            return extracted;
+        }
+        if (!extracted.isEmpty()) {
+            this.refundInput(extracted);
+        }
+        return ItemStack.EMPTY;
     }
 
-    private void refundDust(int amount) {
-        int remaining = amount;
-        Item dust = BuiltInRegistries.ITEM.get(DUST_ID);
-        if (dust != null && remaining > 0) {
-            int toInsert = remaining;
-            ItemStack remainder = this.inventory.insertItem(DUST_SLOT, new ItemStack(dust, toInsert), false);
-            remaining -= toInsert - remainder.getCount();
+    private void refundInput(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return;
         }
+        ItemStack remainder = this.inventory.insertItem(DUST_SLOT, stack.copy(), false);
+        int remaining = remainder.getCount();
         if (remaining > 0 && this.level != null && !this.level.isClientSide()) {
-            if (dust != null) {
-                int chunkSize = Math.max(1, new ItemStack(dust).getMaxStackSize());
-                while (remaining > 0) {
-                    int chunk = Math.min(chunkSize, remaining);
-                    Block.popResource(this.level, this.worldPosition, new ItemStack(dust, chunk));
-                    remaining -= chunk;
-                }
+            int chunkSize = Math.max(1, stack.getMaxStackSize());
+            while (remaining > 0) {
+                int chunk = Math.min(chunkSize, remaining);
+                Block.popResource(this.level, this.worldPosition, stack.copyWithCount(chunk));
+                remaining -= chunk;
             }
         }
     }
@@ -493,8 +546,7 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
                     continue;
                 }
                 long total = this.totalEnergyFor(mode, batch);
-                long startEnergy = this.requiredEnergyForTick(mode, 0, 0L, total);
-                if (this.energyStorage.getStoredEnergyLong() >= startEnergy) {
+                if (this.energyStorage.getStoredEnergyLong() >= total) {
                     chosenBatch = batch;
                     break;
                 }
@@ -513,7 +565,7 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
             this.logic.onStateChanged();
         } else if (!this.hasLocalResourcesForMode(this.lockedMode, this.lockedBatchSize)
                 || !this.canCommitAgainstNetwork(this.lockedMode, this.lockedBatchSize)) {
-            this.setWorking(false);
+            this.abortLockedBatch();
             return TickRateModulation.SLOWER;
         }
 
@@ -524,12 +576,15 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
         long total = this.getLockedTotalEnergy();
         long required = this.requiredEnergyForTick(this.lockedMode, this.processingTicksSpent, this.consumedEnergy, total);
         if (required <= 0L || this.energyStorage.getStoredEnergyLong() < required) {
-            this.setWorking(false);
+            this.abortLockedBatch();
             return TickRateModulation.SLOWER;
         }
         long extracted = this.energyStorage.extractInternal(required, false, false);
         if (extracted < required) {
-            this.setWorking(false);
+            if (extracted > 0L) {
+                this.consumedEnergy += extracted;
+            }
+            this.abortLockedBatch();
             return TickRateModulation.SLOWER;
         }
         this.consumedEnergy += extracted;
@@ -551,7 +606,7 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
     private long availableBatchFor(Mode mode) {
         long batch = BATCH_SIZE;
         if (mode == Mode.HIGH_VOLTAGE) {
-            batch = Math.min(batch, (long) this.getDustCount() / Math.max(1, mode.dustPerOperation()));
+            batch = Math.min(batch, (long) this.getInputCount() / Math.max(1, mode.dustPerOperation()));
             long outputCapacity = this.networkInsert(mode.outputKey(), BATCH_SIZE, Actionable.SIMULATE);
             return Math.max(0L, Math.min(batch, outputCapacity));
         }
@@ -560,7 +615,7 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
         }
         if (this.hasDirectUpgradeInstalled()) {
             batch = Math.min(batch,
-                    (long) this.getDustCount() / Math.max(1, DIRECT_EHV_DUST_PER_OPERATION));
+                    (long) this.getInputCount() / Math.max(1, DIRECT_EHV_DUST_PER_OPERATION));
             long outputCapacity = this.networkInsert(Mode.EXTREME_HIGH_VOLTAGE.outputKey(), BATCH_SIZE, Actionable.SIMULATE);
             return Math.max(0L, Math.min(batch, outputCapacity));
         }
@@ -573,16 +628,20 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
 
     private boolean commitLockedMode() {
         if (this.lockedMode == null || this.lockedBatchSize <= 0L) {
+            this.abortLockedBatch();
             return false;
         }
         Mode mode = this.lockedMode;
         long batch = this.lockedBatchSize;
         if (!this.hasLocalResourcesForMode(mode, batch) || !this.canCommitAgainstNetwork(mode, batch)) {
+            this.abortLockedBatch();
             return false;
         }
         if (mode == Mode.HIGH_VOLTAGE) {
             int requiredDust = Math.toIntExact((long) mode.dustPerOperation() * batch);
-            if (!this.consumeDust(requiredDust)) {
+            ItemStack consumedInput = this.consumeInput(requiredDust);
+            if (consumedInput.isEmpty()) {
+                this.abortLockedBatch();
                 return false;
             }
             long inserted = this.networkInsert(LightningKey.HIGH_VOLTAGE, batch, Actionable.MODULATE);
@@ -590,7 +649,7 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
                 if (inserted > 0L) {
                     this.networkExtract(LightningKey.HIGH_VOLTAGE, inserted, Actionable.MODULATE);
                 }
-                this.refundDust(requiredDust);
+                this.refundInput(consumedInput);
                 this.refundEnergy();
                 this.clearLock();
                 return false;
@@ -601,7 +660,13 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
 
         if (this.hasDirectUpgradeInstalled()) {
             int requiredDust = Math.toIntExact((long) DIRECT_EHV_DUST_PER_OPERATION * batch);
-            if (this.getDustCount() < requiredDust || !this.consumeDust(requiredDust)) {
+            if (this.getInputCount() < requiredDust) {
+                this.abortLockedBatch();
+                return false;
+            }
+            ItemStack consumedInput = this.consumeInput(requiredDust);
+            if (consumedInput.isEmpty()) {
+                this.abortLockedBatch();
                 return false;
             }
             long inserted = this.networkInsert(LightningKey.EXTREME_HIGH_VOLTAGE, batch, Actionable.MODULATE);
@@ -609,7 +674,7 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
                 if (inserted > 0L) {
                     this.networkExtract(LightningKey.EXTREME_HIGH_VOLTAGE, inserted, Actionable.MODULATE);
                 }
-                this.refundDust(requiredDust);
+                this.refundInput(consumedInput);
                 this.refundEnergy();
                 this.clearLock();
                 return false;
@@ -624,6 +689,7 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
             if (extracted > 0L) {
                 this.networkInsert(LightningKey.HIGH_VOLTAGE, extracted, Actionable.MODULATE);
             }
+            this.abortLockedBatch();
             return false;
         }
         long inserted = this.networkInsert(LightningKey.EXTREME_HIGH_VOLTAGE, batch, Actionable.MODULATE);
@@ -644,6 +710,11 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
         if (this.consumedEnergy > 0L) {
             this.energyStorage.receiveInternal(this.consumedEnergy, false);
         }
+    }
+
+    private void abortLockedBatch() {
+        this.refundEnergy();
+        this.clearLock();
     }
 
     private void clearLock() {
@@ -697,14 +768,14 @@ public class CompactTeslaCoilBlockEntity extends AENetworkedBlockEntity implemen
         this.consumedEnergy = Math.max(0L, data.getLong("ConsumedEnergy"));
         this.processingTicksSpent = Math.max(0, data.getInt("ProcessingTicks"));
         this.frequencyBinding.load(data);
+        if (this.lockedMode != null && this.lockedBatchSize <= 0L) {
+            this.lockedMode = null;
+        }
         if (this.lockedMode == null) {
             this.lockedBatchSize = 0L;
             this.consumedEnergy = 0L;
             this.processingTicksSpent = 0;
         } else {
-            if (this.lockedBatchSize <= 0L) {
-                this.lockedBatchSize = BATCH_SIZE;
-            }
             this.consumedEnergy = Math.min(this.consumedEnergy, this.totalEnergyFor(this.lockedMode, this.lockedBatchSize));
             this.processingTicksSpent = Math.min(this.processingTicksSpent, PROCESS_TICKS);
         }

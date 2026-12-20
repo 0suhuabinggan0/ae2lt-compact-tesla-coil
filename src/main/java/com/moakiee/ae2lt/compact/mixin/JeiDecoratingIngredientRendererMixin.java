@@ -1,6 +1,7 @@
 package com.moakiee.ae2lt.compact.mixin;
 
 import mezz.jei.api.ingredients.rendering.IIngredientRenderContext;
+import mezz.jei.common.ingredients.DecoratingIngredientRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +17,7 @@ import mezz.jei.api.ingredients.IIngredientRenderer;
  * applies its built-in item decorator (which draws the stack count again),
  * so skip only JEI's extra decoration for that renderer.
  */
-@Mixin(targets = "mezz.jei.common.ingredients.DecoratingIngredientRenderer", remap = false)
+@Mixin(value = DecoratingIngredientRenderer.class, remap = false)
 public abstract class JeiDecoratingIngredientRendererMixin<T> {
     @Final
     @Shadow

@@ -9,6 +9,9 @@
   "gui.ae2lt_compact.status.idle": "Idle",
   "gui.ae2lt_compact.count": "Amount: %s",
   "gui.ae2lt_compact.upgrade.available": "Upgrade available: Direct EHV Upgrade Card",
+  "gui.ae2lt_compact.upgrade.crystal.available": "Upgrade available: Overload Crystal Input Upgrade",
   "item.ae2lt_compact.direct_ehv_upgrade": "Direct EHV Upgrade Card",
-  "tooltip.ae2lt_compact.direct_ehv_upgrade": "Installed in a Compact Tesla Coil: EHV mode skips the HV stage and produces EHV directly; the dust slot has no normal stack limit"
+  "tooltip.ae2lt_compact.direct_ehv_upgrade": "Installed in a Compact Tesla Coil: EHV mode skips the HV stage and produces EHV directly; input slot capacity is 1024",
+  "item.ae2lt_compact.overload_crystal_upgrade": "Overload Crystal Input Upgrade",
+  "tooltip.ae2lt_compact.overload_crystal_upgrade": "Allows overload crystals to be used directly as input (1 crystal = 1 dust); overload crystal dust still works as before; input slot capacity is 1024"
 }

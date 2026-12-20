@@ -4,10 +4,10 @@ license = "All Rights Reserved"
 
 [[mods]]
 modId = "ae2lt_compact"
-version = "1.4.5"
+version = "1.5.0"
 displayName = "Compact Tesla Coil (AE2LT)"
 authors = "ae2lt_compact"
-description = '''A standalone single-block compact Tesla coil addon for AE2 Lightning Tech. It keeps AE2 network insertion/extraction for high voltage and extreme high voltage, processes 64 parallel operations every 5 ticks, and consumes materials at 64x the original single-operation amount. Craft the coil in the AE2LT Overload Processing Factory; craft the optional direct-EHV upgrade card with a shapeless advanced-card recipe.'''
+description = '''A standalone single-block compact Tesla coil addon for AE2 Lightning Tech. It keeps AE2 network insertion/extraction for high voltage and extreme high voltage, processes 64 parallel operations every 5 ticks, and consumes materials at 64x the original single-operation amount. Craft the coil in the AE2LT Overload Processing Factory; craft the direct-EHV and overload-crystal-input upgrade cards with shapeless advanced-card recipes.'''
 
 [[mixins]]
 config = "ae2lt_compact.mixins.json"

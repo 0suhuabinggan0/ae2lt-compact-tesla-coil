@@ -9,6 +9,9 @@
   "gui.ae2lt_compact.status.idle": "待机",
   "gui.ae2lt_compact.count": "数量：%s",
   "gui.ae2lt_compact.upgrade.available": "可用升级：极高压直产升级卡",
+  "gui.ae2lt_compact.upgrade.crystal.available": "可用升级：过载水晶直供升级卡",
   "item.ae2lt_compact.direct_ehv_upgrade": "极高压直产升级卡",
-  "tooltip.ae2lt_compact.direct_ehv_upgrade": "装入紧凑型特斯拉线圈后，极高压模式可跳过 HV 阶段直接产出 EHV；水晶粉输入槽无普通堆叠上限"
+  "tooltip.ae2lt_compact.direct_ehv_upgrade": "装入紧凑型特斯拉线圈后，极高压模式可跳过 HV 阶段直接产出 EHV；输入槽容量为 1024",
+  "item.ae2lt_compact.overload_crystal_upgrade": "过载水晶直供升级卡",
+  "tooltip.ae2lt_compact.overload_crystal_upgrade": "装入后可直接用过载水晶作为原料（1 个过载水晶 = 1 个过载水晶粉）；原有水晶粉仍可正常使用；输入槽容量为 1024"
 }

@@ -33,8 +33,10 @@ public final class CompactTeslaCoilBlock extends AEBaseEntityBlock<CompactTeslaC
     protected ItemInteractionResult useItemOn(ItemStack heldItem, BlockState state, Level level,
             BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (CompactTeslaCoilBlockEntity.isDust(heldItem)
+                || CompactTeslaCoilBlockEntity.isOverloadCrystal(heldItem)
                 || CompactTeslaCoilBlockEntity.isMatrix(heldItem)
-                || CompactTeslaCoilBlockEntity.isDirectEhvUpgrade(heldItem)) {
+                || CompactTeslaCoilBlockEntity.isDirectEhvUpgrade(heldItem)
+                || CompactTeslaCoilBlockEntity.isOverloadCrystalUpgrade(heldItem)) {
             if (level.isClientSide()) {
                 return ItemInteractionResult.sidedSuccess(true);
             }

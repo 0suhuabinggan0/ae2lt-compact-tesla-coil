@@ -22,8 +22,9 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Compact Tesla coil screen. The panel uses the same 176x178 AE2LT background
- * and the same toolbar/tooltip look, with one unlimited dust slot, one matrix
- * slot and the direct-EHV upgrade slot.
+ * and the same toolbar/tooltip look, with one bounded input slot (dust or
+ * overload crystal with the appropriate upgrade), one matrix slot and two
+ * independent upgrade-card slots.
  */
 public final class CompactTeslaCoilScreen extends AbstractContainerScreen<CompactTeslaCoilMenu> {
     private static final ResourceLocation BACKGROUND =
@@ -63,7 +64,8 @@ public final class CompactTeslaCoilScreen extends AbstractContainerScreen<Compac
         int[][] positions = {
                 {26, 31},   // matrix, original position
                 {80, 31},   // dust, original position
-                {158, 4}    // top-right upgrade card, original toolbar style
+                {158, 4},   // direct-EHV upgrade card
+                {140, 4}    // overload-crystal upgrade card
         };
         try {
             Field fieldX = Slot.class.getDeclaredField("x");
@@ -111,8 +113,9 @@ public final class CompactTeslaCoilScreen extends AbstractContainerScreen<Compac
         graphics.blit(BACKGROUND, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
 
         // The original panel already contains the matrix and dust slot frames.
-        // Draw only the upgrade slot frame.
+        // Draw the two independent upgrade slot frames.
         this.drawSlotFrame(graphics, this.leftPos + 158, this.topPos + 4);
+        this.drawSlotFrame(graphics, this.leftPos + 140, this.topPos + 4);
         this.drawEnergyBar(graphics);
         this.drawProgressBar(graphics);
     }
@@ -272,6 +275,10 @@ public final class CompactTeslaCoilScreen extends AbstractContainerScreen<Compac
         if (this.hoveredSlot == this.menu.getSlot(2) && !this.hoveredSlot.hasItem()) {
             graphics.renderTooltip(this.font,
                     Component.translatable("gui.ae2lt_compact.upgrade.available"),
+                    mouseX, mouseY);
+        } else if (this.hoveredSlot == this.menu.getSlot(3) && !this.hoveredSlot.hasItem()) {
+            graphics.renderTooltip(this.font,
+                    Component.translatable("gui.ae2lt_compact.upgrade.crystal.available"),
                     mouseX, mouseY);
         }
     }
